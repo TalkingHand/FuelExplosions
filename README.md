@@ -53,11 +53,11 @@ Explosives.Fuel.registerVehicleContent("My Storage", 1.0) -- vehicle part conten
 
 ## Works well with
 
-- [Explosive Wall Damage](https://github.com/TalkingHand/ExplosiveWallDamage): fuel blasts break walls, doors and windows too.
+- [Explosive Wall Damage](https://steamcommunity.com/sharedfiles/filedetails/?id=3848966457): fuel blasts break walls, doors and windows too.
 
 ## Install
 
-- Steam Workshop: link added after the first upload.
+- Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3848966544
 - Manual: copy `Contents/mods/FuelExplosions` into `%USERPROFILE%\Zomboid\mods\`.
 
 ## Compatibility

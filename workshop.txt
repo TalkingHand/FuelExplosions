@@ -1,4 +1,5 @@
 version=1
+id=3848966544
 title=[42.22.2] Fuel Explosions
 description=In vanilla Build 42 a car, a gas pump or a jerry can just burns when fire reaches it. With Fuel Explosions, fuel in a fire explodes, and the more fuel there is, the bigger the blast. Gas stations become traps, and a car becomes a bomb.
 description=
