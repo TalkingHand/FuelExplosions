@@ -13,6 +13,7 @@ A fire that reaches fuel sets it off 2 to 6 game minutes later.
 - **Fuel items:** jerry cans, propane tanks and other fuel on the ground, in containers, in bags and in vehicle cargo. Propane tank furniture too.
 - **Burning characters:** fuel a zombie or survivor carries goes off with them.
 - **Bombs in a fire:** each bomb counts as petrol (its blast radius squared, a pipe bomb = 49 L); all bombs in one place make one explosion.
+- **Bomb blasts:** a bomb going off close to fuel sets it off at once, without fire: a pipe bomb within 2 tiles, an aerosol bomb within 1 tile (blast strength 500 on the scale of Explosive Wall Damage, a wooden wall). Walls and closed doors shield the fuel. Other bombs are not set off this way, and a fuel explosion still spreads to more fuel only by its fires.
 
 Petrol, diesel and fuels from other mods all count (fuel fluids, the Fuel category, or fuel words in the name).
 
@@ -40,6 +41,7 @@ Right-click the wrecked pump: **Repair gas pump**. Needs a wrench, 2 electronics
 |---|---|---|
 | Fuel explosion radius multiplier | 1.0 | Scales every fuel explosion radius (still at most 15 tiles). |
 | Gas pump explosion litres | 225 | A pump explodes once with up to this much fuel. The rest stays in the tank. |
+| Bomb blast that sets fuel off | 500 | How strong a bomb's blast must be where the fuel stands (500 = a wooden wall in Explosive Wall Damage). 0 = off |
 
 ## For other mods
 

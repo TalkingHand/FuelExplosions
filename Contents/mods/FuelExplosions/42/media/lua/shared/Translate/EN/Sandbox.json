@@ -3,5 +3,7 @@
     "Sandbox_FuelExplosions_FuelRadiusMultiplier": "Fuel explosion radius multiplier",
     "Sandbox_FuelExplosions_FuelRadiusMultiplier_tooltip": "Radius is the square root of the litres (40 L car: 6 tiles), at most 15 tiles.",
     "Sandbox_FuelExplosions_PumpLitres": "Gas pump explosion litres",
-    "Sandbox_FuelExplosions_PumpLitres_tooltip": "A gas pump explodes once using up to this much fuel. The rest stays in the underground tank and can be pumped again after the pump is repaired."
+    "Sandbox_FuelExplosions_PumpLitres_tooltip": "A gas pump explodes once using up to this much fuel. The rest stays in the underground tank and can be pumped again after the pump is repaired.",
+    "Sandbox_FuelExplosions_BlastFuelDamage": "Bomb blast that sets fuel off",
+    "Sandbox_FuelExplosions_BlastFuelDamage_tooltip": "A bomb explosion sets fuel off at once, without fire, where its blast is at least this strong (same scale as wall health in Explosive Wall Damage: 500 = a wooden wall). At 500 a pipe bomb reaches 2 tiles and an aerosol bomb 1 tile. Walls and closed doors shield the fuel. 0 = off (fuel explodes in fire only)."
 }

@@ -11,3 +11,9 @@ option FuelExplosions.PumpLitres
     type = integer, default = 225, min = 0, max = 5000,
     page = FuelExplosions, translation = FuelExplosions_PumpLitres,
 }
+
+option FuelExplosions.BlastFuelDamage
+{
+    type = integer, default = 500, min = 0, max = 5000,
+    page = FuelExplosions, translation = FuelExplosions_BlastFuelDamage,
+}

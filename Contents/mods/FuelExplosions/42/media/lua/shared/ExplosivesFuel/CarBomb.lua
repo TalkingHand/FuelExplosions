@@ -100,8 +100,10 @@ function C.detonate(vehicle)
     vehicle:getModData().ExplBomb = nil
     E.blast(sq, { power = b.power, range = b.range, fireRange = b.fireRange, fireChance = b.fireChance,
         noise = b.noise, sound = b.sound })
+    local id = vehicle:getId()
     local rec = E.Fuel.explode({ kind = "vehicle", obj = vehicle })
-    C.lastDetonation = { vehicleId = vehicle:getId(), bomb = b.fullType, fuel = rec }
+    E.Fuel.pending["v" .. id] = nil -- the bomb's blast queued its own car too (Fuel.onBlast); it just exploded
+    C.lastDetonation = { vehicleId = id, bomb = b.fullType, fuel = rec }
     log("car bomb went off in vehicle " .. tostring(vehicle:getId()) .. " (" .. tostring(b.fullType) .. ")")
     return C.lastDetonation
 end

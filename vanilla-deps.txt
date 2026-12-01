@@ -35,7 +35,7 @@ data	Base.Wrench, Base.ElectronicsScrap, Base.SheetMetal	pump repair
 data	appliances_cooking_01_37	propane barbecue sprite (tests)
 assume	IsoBarbecue full propane = 1200 minutes	IsoBarbecue fuelAmountMinutes (decompiled 42.22.2)
 assume	getCell():getVehicles() is a java HashSet	Lua cannot index it (get(i) is nil), so bombed vehicles are tracked in our own table
-sandbox	FuelExplosions.FuelRadiusMultiplier / PumpLitres	our own 2 options (FuelExplosions media/sandbox-options.txt); ExplosiveWallDamage has none
+sandbox	FuelExplosions.FuelRadiusMultiplier / PumpLitres / BlastFuelDamage	our own 3 options (FuelExplosions media/sandbox-options.txt); ExplosiveWallDamage has none
 assume	vanilla sensor trap	IsoTrap.updateVictimsInSensorRange: any non-invisible character on the same floor within SensorRange with lineClear not Blocked/ClearThroughClosedDoor; waits ExplosionTimer (5 s for V1-V3) first. Our car sensor copies it, range + half the vehicle length
 java-call	Fluid:getFluidTypeString / isCategory(FluidCategory.Fuel), FluidContainer:createFluidSample / isEmpty / getAmount, FluidSample:size / getFluid	generic fuel fluids
 java-call	BaseVehicle:getPartCount / getPartByIndex, VehiclePart:getContainerContentType / getContainerCapacity	every vehicle part holding fuel (tanker mods)
@@ -48,3 +48,7 @@ assume	vanilla fire never sets bombs off	IsoGridSquare.BurnWalls skips IsoTrap a
 java-call	IsoGameCharacter:isOnFire / getInventory / getCurrentSquare	fuel carried by burning characters
 java-call	VehicleScript:getExtents():x()/z()	car half length when the server has no body shape yet (isIntersectingSquare finds nothing)
 event	LoadGridsquare (client)	re-tint broken pumps when their square loads
+event	Events.OnThrowableExplode(trap, square)	Fuel.onBlast: a bomb's blast sets fuel off without fire (IsoTrap.triggerExplosion fires it first, for placed and thrown bombs and for our own blasts; ours are skipped by Explosives.fuelBlast). Reads trap:getExplosionPower() / getExplosionRange(), trap:getSquare() when square is nil
+java-call	LosUtil.lineClear(cell, x0,y0,z, x1,y1,z, false)	Fuel.onBlast: fuel behind a wall or closed door is shielded; result read by tostring() ("Blocked" / "ClearThroughClosedDoor"), same test as the car bomb sensor
+assume	structural damage formula	power x 11.2 x (1 - d/range)^2, K copied from Explosive Wall Damage (Walls.lua E.K); change both together
+assume	LosUtil.lineClear from a solid square	every line out of a square holding a solid object (gas pump, generator, crate) is Blocked (measured 2026-12-01), and IsoTrap.drawCircleExplosion skips Blocked squares: Fuel.blastOrigins starts the blast on one or two neighbouring squares instead (half power each when two)

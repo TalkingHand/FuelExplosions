@@ -5,9 +5,11 @@
 --  * timer: first fire picks a target in [TIMER_MIN, TIMER_MAX] game minutes; progress runs while fire is on
 --    any square the object occupies (all squares under a vehicle), falls back while not, cancels at 0
 --  * blast: litres L -> radius R = sqrt(L) (cap 15), vanilla IsoTrap blast (Explosives.blast), plus N fires
---    (N ~ L) inside R; walls/doors get our structural damage through OnThrowableExplode
+--    (N = L / 2.5, at most 90, thicker near the centre) inside R; walls/doors get our structural damage through OnThrowableExplode
 --  * after: vehicle -> burnt model, generator -> fuel 0, pump -> uses up to PUMP_LITRES once, rest stays
 --  * fuel 0: no blast; a vehicle only turns burnt
+--  * a bomb's blast (not our own fuel blasts) sets fuel off at once, without fire, where its structural damage
+--    reaches BlastFuelDamage: see "bomb blast" below
 -- Server / single player only (isClient() returns early).
 
 require "ExplosivesFuel/Blast"
@@ -23,8 +25,8 @@ F.R_MAX = 15
 F.PUMP_LITRES = nil    -- one pump explosion uses at most this much; nil = sandbox PumpLitres (225)
 F.PROPANE_FULL_MINUTES = 1200 -- vanilla barbecue propane tank, IsoBarbecue fuelAmountMinutes when full
 F.PROPANE_FULL_LITRES = 10    -- a full barbecue propane tank explodes like 10 L of petrol (fixed, user 11-30)
-F.FIRE_PER_LITRES = 5  -- one extra fire per 5 L
-F.FIRES_MAX = 45
+F.FIRE_PER_LITRES = 2.5 -- one fire per 2.5 L: a full 10 L can = 4, a 40 L car = 16 (user 12-01; was 5 L: "휘발유 한 통이 꽉차도 불길 2개니까 너무 적긴했어")
+F.FIRES_MAX = 90        -- = the largest single explosion (225 L)
 F.FIRE_ENERGY = 100
 F.IDLE_DROP = 2         -- game minutes a watched object may wait for the fire to reach it
 
@@ -121,6 +123,9 @@ function F.registerItem(fullType, litres) F.itemLitres[fullType] = litres end
 -- = 49 L explodes with its own vanilla radius. Smoke / noise bombs add no litres; their own vanilla effect goes off
 -- once with the explosion. The strongest bomb's power is the lowest power of the explosion. (user 11-30)
 local acc = nil -- while F.explode counts: { maxPower, specials = {HandWeapon...} }
+-- true while a bomb's blast sets fuel off: bombs are then no fuel (a blast never sets other bombs off, or laid
+-- demolition charges would go up as one fuel explosion with fires; they still cook off in the fire that follows)
+local skipBombs = false
 
 local function bombLitres(w)
     local r = math.max(w:getExplosionPower() > 0 and w:getExplosionRange() or 0, w:getFireRange() or 0)
@@ -145,7 +150,7 @@ local function itemFuel(it)
     local total = fuelIn(itemFluid(it))
     local full = F.itemLitres[it:getFullType()] or (it:getFullType() == "Base.PropaneTank" and F.PROPANE_FULL_LITRES) or nil
     if full then total = total + full * math.max(0, math.min(1, it:getCurrentUsesFloat())) end
-    if F.isBomb(it) then
+    if not skipBombs and F.isBomb(it) then
         total = total + bombLitres(it)
         noteBomb(it, it)
     end
@@ -165,7 +170,7 @@ local function emptyItem(it)
     emptyFuel(itemFluid(it))
     if F.itemLitres[it:getFullType()] or it:getFullType() == "Base.PropaneTank" then it:setCurrentUsesFloat(0) end
     if instanceof(it, "InventoryContainer") and it:getInventory() then emptyContainer(it:getInventory()) end
-    return F.isBomb(it)
+    return not skipBombs and F.isBomb(it)
 end
 
 local function containerFuel(cont)
@@ -197,7 +202,7 @@ end
 
 -- a placed bomb (IsoTrap) on the square
 local function trapLitres(o)
-    if not instanceof(o, "IsoTrap") then return 0 end
+    if skipBombs or not instanceof(o, "IsoTrap") then return 0 end
     local w = o:getHandWeapon()
     if not w then return 0 end
     noteBomb(w, w)
@@ -233,7 +238,7 @@ local function emptyGround(sq)
     for i = 0, objs:size() - 1 do
         local o = objs:get(i)
         if instanceof(o, "IsoTrap") then
-            if o:getHandWeapon() and F.isBomb(o:getHandWeapon()) then gone[#gone + 1] = o end
+            if not skipBombs and o:getHandWeapon() and F.isBomb(o:getHandWeapon()) then gone[#gone + 1] = o end
         elseif not instanceof(o, "IsoWorldInventoryObject") then
             for c = 0, o:getContainerCount() - 1 do emptyContainer(o:getContainerByIndex(c)) end
             if furnitureLitres(o) > 0 then gone[#gone + 1] = o end -- the propane tank itself blew up
@@ -427,11 +432,12 @@ local function entryValid(e)
     return true
 end
 
-local function addEntry(key, kind, obj, sq, parts)
-    if F.watch[key] then return end
+local function addEntry(key, kind, obj, sq, parts, into)
+    into = into or F.watch
+    if into[key] then return end
     local e = { key = key, kind = kind, obj = obj, sq = sq, parts = parts, progress = 0, target = nil }
     if not entryValid(e) then return end
-    F.watch[key] = e
+    into[key] = e
 end
 
 function F.watchCharacter(c)
@@ -442,6 +448,28 @@ local function eachCharacter(fn)
     local zl = getCell() and getCell():getZombieList()
     if zl then for i = 0, zl:size() - 1 do fn(zl:get(i)) end end
     E.eachPlayer(fn)
+end
+
+-- the fuel objects standing on one square (not vehicles), into F.watch or the given table
+local function addSquare(s, into)
+    local x, y, z = s:getX(), s:getY(), s:getZ()
+    local at = x .. "," .. y .. "," .. z
+    local objs = s:getObjects()
+    for i = 0, objs:size() - 1 do
+        local o = objs:get(i)
+        if instanceof(o, "IsoGenerator") then
+            addEntry("g" .. at, "generator", o, nil, nil, into)
+        elseif isPump(o) then
+            local parts = F.pumpParts(o)
+            local ps = parts[1]:getSquare()
+            addEntry("p" .. ps:getX() .. "," .. ps:getY() .. "," .. ps:getZ(), "pump", parts[1], nil, parts, into)
+        elseif instanceof(o, "IsoBarbecue") then
+            addEntry("b" .. at, "bbq", o, nil, nil, into)
+        elseif not instanceof(o, "IsoWorldInventoryObject") and fuelIn(o:getFluidContainer()) > 0 then
+            addEntry("f" .. at .. "#" .. i, "fluid", o, nil, nil, into)
+        end
+    end
+    if groundFuel(s) > 0 then addEntry("i" .. at, "ground", nil, s, nil, into) end
 end
 
 function F.scanAround(square)
@@ -459,25 +487,7 @@ function F.scanAround(square)
             if s then
                 local v = s:getVehicleContainer()
                 if v then addEntry("v" .. v:getId(), "vehicle", v) end
-                local objs = s:getObjects()
-                for i = 0, objs:size() - 1 do
-                    local o = objs:get(i)
-                    local at = x .. "," .. y .. "," .. z
-                    if instanceof(o, "IsoGenerator") then
-                        addEntry("g" .. at, "generator", o)
-                    elseif isPump(o) then
-                        local parts = F.pumpParts(o)
-                        local ps = parts[1]:getSquare()
-                        addEntry("p" .. ps:getX() .. "," .. ps:getY() .. "," .. ps:getZ(), "pump", parts[1], nil, parts)
-                    elseif instanceof(o, "IsoBarbecue") then
-                        addEntry("b" .. at, "bbq", o)
-                    elseif not instanceof(o, "IsoWorldInventoryObject") and fuelIn(o:getFluidContainer()) > 0 then
-                        addEntry("f" .. at .. "#" .. i, "fluid", o)
-                    end
-                end
-                if groundFuel(s) > 0 then
-                    addEntry("i" .. x .. "," .. y .. "," .. z, "ground", nil, s)
-                end
+                addSquare(s)
             end
         end
     end
@@ -492,7 +502,9 @@ local function startFiresAround(square, radius, count)
     for _ = 1, count * 3 do
         if started >= count then break end
         local a = ZombRandFloat(0, 6.2832)
-        local r = math.sqrt(ZombRandFloat(0, 1)) * radius
+        -- thick near the blast, thin at the edge: half of the fires fall inside half the radius (an even spread
+        -- put only a quarter there and looked sparse, user 12-01)
+        local r = ZombRandFloat(0, 1) * radius
         local s = cell:getGridSquare(math.floor(bx + 0.5 + math.cos(a) * r), math.floor(by + 0.5 + math.sin(a) * r), z)
         if s and s:getFloor() and not s:haveFire() then
             IsoFireManager.StartFire(cell, s, true, F.FIRE_ENERGY)
@@ -523,11 +535,70 @@ function F.capLitres()
     return (F.R_MAX / m) * (F.R_MAX / m)
 end
 
+-- the vanilla blast's line test (IsoTrap.drawCircleExplosion): a square is reached unless the line is Blocked or
+-- goes through a closed door
+local function clearLine(cell, x0, y0, z, x1, y1)
+    if x0 == x1 and y0 == y1 then return true end
+    local name = tostring(LosUtil.lineClear(cell, x0, y0, z, x1, y1, z, false))
+    return name ~= "Blocked" and name ~= "ClearThroughClosedDoor"
+end
+
+-- Where the vanilla blast starts. It tests a line from its own square to every square in range, and from a square
+-- that holds a solid object (gas pump, generator, crate ...) every such line is Blocked: the blast would hurt nobody
+-- and break nothing (measured 12-01 at a Gas2Go pump: Blocked in all directions from the pump's square, a zombie 3
+-- squares away untouched by two 225 L pump blasts). So when the object's own square is closed in, the blast starts
+-- on a neighbouring square. One neighbour alone leaves everything behind the object in its shadow (same day: with
+-- both pumps' blasts started on their south side, the zombies north of them stood untouched), so a second
+-- neighbour that sees at least 2 directions the first cannot is used too, and each of the two blasts gets half the
+-- power: what both sides see takes the full amount, what only one side sees takes half.
+-- "Sees" = clear lines to the 8 points 3 squares away. Fires stay around the object itself.
+local DIRS8 = { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }
+local function openLines(cell, x, y, z)
+    local open, n = {}, 0
+    for i, d in ipairs(DIRS8) do
+        if cell:getGridSquare(x + d[1] * 3, y + d[2] * 3, z) and clearLine(cell, x, y, z, x + d[1] * 3, y + d[2] * 3) then
+            open[i] = true
+            n = n + 1
+        end
+    end
+    return open, n
+end
+
+function F.blastOrigins(sq)
+    local cell, x, y, z = sq:getCell(), sq:getX(), sq:getY(), sq:getZ()
+    local _, own = openLines(cell, x, y, z)
+    if own >= 6 then return { sq } end
+    local cands = {}
+    for _, d in ipairs(DIRS8) do
+        local s = cell:getGridSquare(x + d[1], y + d[2], z)
+        -- the neighbour must reach the object's square itself (no wall between them)
+        if s and s:getFloor() and clearLine(cell, x + d[1], y + d[2], z, x, y) then
+            local open, n = openLines(cell, x + d[1], y + d[2], z)
+            cands[#cands + 1] = { sq = s, open = open, n = n }
+        end
+    end
+    local first = nil
+    for _, c in ipairs(cands) do
+        if c.n > own and (not first or c.n > first.n) then first = c end
+    end
+    if not first then return { sq } end
+    local second, gain = nil, 1
+    for _, c in ipairs(cands) do
+        local g = 0
+        for i = 1, 8 do if c.open[i] and not first.open[i] then g = g + 1 end end
+        if g > gain then second, gain = c, g end
+    end
+    if second then return { first.sq, second.sq } end
+    return { first.sq }
+end
+
 -- one explosion of this many litres at sq; minPower = the strongest bomb in it. Returns radius, power, fires.
 local function blastAt(sq, litres, minPower)
     local R = F.radiusFor(litres)
     local power = math.min(100, math.max(F.powerFor(R), minPower or 0))
-    E.blast(sq, { power = power, range = math.max(1, math.floor(R + 0.5)), fireRange = 0, noise = math.floor(R * 3) })
+    local origins = F.blastOrigins(sq)
+    E.blast(origins[1], { power = math.max(1, math.floor(power / #origins + 0.5)), range = math.max(1, math.floor(R + 0.5)), fireRange = 0,
+        noise = math.floor(R * 3), fuel = true, also = origins[2] })
     local n = math.min(F.FIRES_MAX, math.max(1, math.ceil(litres / F.FIRE_PER_LITRES)))
     return R, power, startFiresAround(sq, R, n)
 end
@@ -626,6 +697,7 @@ function F.explode(e)
     local obj = e.obj
     local sq = e.sq or (e.kind == "carried" and obj:getCurrentSquare()) or obj:getSquare()
     if not sq then return nil end
+    skipBombs = e.blast == true
     acc = { maxPower = 0, specials = {} }
     local litres = 0
     if e.kind == "carried" then
@@ -650,6 +722,8 @@ function F.explode(e)
     end
     local found = acc
     acc = nil
+    -- set off by a bomb's blast: nothing happens to an object without fuel (an empty car stays a car)
+    if e.blast and litres <= 0 then skipBombs = false; return nil end
     local rec = { kind = e.kind, x = sq:getX(), y = sq:getY(), z = sq:getZ(), litres = litres, radius = 0, fires = 0, blasts = 0 }
     if litres > 0 then
         local cap = F.capLitres()
@@ -701,7 +775,93 @@ function F.explode(e)
     log(string.format("fuel %s at %d,%d,%d litres=%.1f R=%.1f power=%s fires=%d blasts=%d %s", rec.kind, rec.x, rec.y, rec.z,
         rec.litres, rec.radius, tostring(rec.power or "-"), rec.fires, rec.blasts, rec.burnt and ("burnt=" .. rec.burnt) or ""))
     F.lastExplosion = rec
+    skipBombs = false
     return rec
+end
+
+-- ---------------------------------------------------------------- bomb blast
+-- A bomb's explosion sets fuel off at once, without fire (user 12-01). Measure = the structural damage formula of
+-- Explosive Wall Damage, power x 11.2 x (1 - d/range)^2 with d = squares between the blast square and the nearest
+-- square the fuel object stands on (0 = same square); fuel goes off where this reaches the sandbox option
+-- BlastFuelDamage (500 = a wooden wall; 0 = off). Pipe bomb (90, range 7): 1008 / 741 / 514 / 329 at d 0..3 ->
+-- within 2 squares. Aerosol bomb (70, 6): 784 / 544 / 348 -> within 1 square.
+--  * walls and closed doors between shield the fuel (the vanilla blast's own line test)
+--  * only bombs: our own fuel blasts never do this (E.fuelBlast), fuel explosions chain by their fires only
+--  * bombs are no fuel here (skipBombs), fuel carried by characters is not set off either
+--  * the explosion runs on the next tick, not inside the bomb's own explosion
+F.BLAST_K = 11.2        -- same K as Explosive Wall Damage (that mod may be absent)
+F.BLAST_DAMAGE = nil    -- tests; nil = sandbox BlastFuelDamage (500)
+F.pending = F.pending or {} -- key -> entry, set off on the next tick
+F.lastBlastHits = nil
+
+local function blastNeed() return F.BLAST_DAMAGE or E.opt("BlastFuelDamage", 500) end
+
+function F.blastDamage(power, range, d)
+    if not power or not range or range <= 0 or d >= range then return 0 end
+    if d < 0 then d = 0 end
+    local f = 1 - d / range
+    return power * F.BLAST_K * f * f
+end
+
+-- OnThrowableExplode(trap, square): every vanilla explosion (placed or thrown bomb, car bomb, our fuel blasts)
+function F.onBlast(trap, square)
+    if isClient() or E.fuelBlast or not trap then return 0 end
+    local sq = square or trap:getSquare()
+    local need = blastNeed()
+    if not sq or not need or need <= 0 then return 0 end
+    local power, range = trap:getExplosionPower(), trap:getExplosionRange()
+    if not power or not range or F.blastDamage(power, range, 0) < need then return 0 end
+    local cell = sq:getCell()
+    local bx, by, z = sq:getX(), sq:getY(), sq:getZ()
+    local reach = math.floor(range)
+    local hit = {}      -- squares the blast reaches strongly enough, in plain sight
+    local found = {}
+    local vehicles = {} -- vehicles near the blast (a car covers several squares)
+    skipBombs = true
+    for x = bx - reach - 5, bx + reach + 5 do
+        for y = by - reach - 5, by + reach + 5 do
+            local s = cell:getGridSquare(x, y, z)
+            if s then
+                local v = s:getVehicleContainer()
+                if v then vehicles[v:getId()] = v end
+                local dx, dy = x - bx, y - by
+                local d = math.sqrt(dx * dx + dy * dy)
+                if F.blastDamage(power, range, d) >= need and clearLine(cell, bx, by, z, x, y) then
+                    hit[#hit + 1] = s
+                    addSquare(s, found)
+                end
+            end
+        end
+    end
+    for id, v in pairs(vehicles) do
+        local touched = false
+        for _, s in ipairs(hit) do
+            if s == v:getSquare() or v:isIntersectingSquare(s:getX(), s:getY(), z) then touched = true; break end
+        end
+        if touched then addEntry("v" .. id, "vehicle", v, nil, nil, found) end
+    end
+    skipBombs = false
+    local n = 0
+    for key, e in pairs(found) do
+        e.blast = true
+        if not F.pending[key] then F.pending[key] = e; n = n + 1 end
+    end
+    F.lastBlastHits = n
+    if n > 0 then log(string.format("bomb blast at %d,%d,%d power=%s range=%s sets off %d fuel object(s)", bx, by, z, tostring(power), tostring(range), n)) end
+    return n
+end
+
+local function runPending()
+    local list = {}
+    for _, e in pairs(F.pending) do list[#list + 1] = e end
+    if #list == 0 then return end
+    F.pending = {}
+    for _, e in ipairs(list) do
+        skipBombs = true
+        local ok = entryValid(e)
+        skipBombs = false
+        if ok then F.explode(e) end
+    end
 end
 
 -- ---------------------------------------------------------------- broken pump
@@ -839,6 +999,9 @@ end
 
 local function onTick()
     if isClient() then return end
+    skipBombs = false
+    E.fuelBlast = false
+    runPending()
     runQueue()
     tickCount = tickCount + 1
     if tickCount % 60 == 0 then
@@ -857,5 +1020,6 @@ local function onNewFire(fire)
 end
 
 Events.OnNewFire.Add(onNewFire)
+Events.OnThrowableExplode.Add(F.onBlast)
 Events.OnGridBurnt.Add(onGridBurnt)
 Events.OnTick.Add(onTick)

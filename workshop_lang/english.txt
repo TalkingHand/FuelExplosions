@@ -9,6 +9,7 @@ In vanilla Build 42 a car, a gas pump or a jerry can just burns when fire reache
 [*][b]Fuel items:[/b] jerry cans, propane tanks and other fuel on the ground, in containers, in bags and in vehicle cargo. Propane tank furniture too.
 [*][b]Burning characters:[/b] fuel a zombie or survivor carries goes off with them.
 [*][b]Bombs in a fire:[/b] vanilla never sets them off. Here each bomb counts as petrol (its blast radius squared, a pipe bomb = 49 L), and all bombs in one place make one explosion.
+[*][b]Bomb blasts:[/b] a bomb going off close to fuel sets it off at once, without fire: a pipe bomb within 2 tiles, an aerosol bomb within 1 tile. Walls and closed doors shield the fuel. Other bombs are not set off this way.
 [/list]
 Petrol, diesel and fuels from other mods all count (fuel fluids, the Fuel category, or fuel words in the name).
 
@@ -35,6 +36,7 @@ Right-click the wrecked pump: [b]Repair gas pump[/b]. Needs a wrench, 2 electron
 [tr][th]Option[/th][th]Default[/th][th]Description[/th][/tr]
 [tr][td]Fuel explosion radius multiplier[/td][td]1.0[/td][td]Scales every fuel explosion radius (still at most 15 tiles).[/td][/tr]
 [tr][td]Gas pump explosion litres[/td][td]225[/td][td]A pump explodes once with up to this much fuel. The rest stays in the tank.[/td][/tr]
+[tr][td]Bomb blast that sets fuel off[/td][td]500[/td][td]How strong a bomb's blast must be where the fuel stands (500 = a wooden wall in Explosive Wall Damage). 0 = off.[/td][/tr]
 [/table]
 
 [h2]Works well with[/h2]

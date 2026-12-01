@@ -5,9 +5,14 @@ Explosives = Explosives or {}
 local E = Explosives
 
 -- vanilla blast with our own numbers, no item placed in the world. opts: power, range, fireRange,
--- fireChance, noise, sound, attacker
+-- fireChance, noise, sound, attacker, fuel, also (a second square: the same blast goes off there too)
 function E.blast(square, opts)
     opts = opts or {}
+    if opts.also then
+        local second = {}
+        for k, v in pairs(opts) do if k ~= "also" then second[k] = v end end
+        E.blast(opts.also, second)
+    end
     local w = instanceItem("Base.PipeBomb")
     if not w or not square then return nil end
     if opts.power then w:setExplosionPower(opts.power) end
@@ -22,7 +27,11 @@ function E.blast(square, opts)
     else
         trap = IsoTrap.new(w, square:getCell(), square)
     end
+    -- fuel = true marks our own fuel blasts: Fuel.onBlast (a bomb's blast sets fuel off) ignores them
+    local was = E.fuelBlast
+    E.fuelBlast = opts.fuel == true
     trap:triggerExplosion()
+    E.fuelBlast = was
     return trap
 end
 
