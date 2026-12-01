@@ -1,0 +1,7 @@
+{
+    "Sandbox_FuelExplosions": "연료 폭발",
+    "Sandbox_FuelExplosions_FuelRadiusMultiplier": "연료 폭발 반경 배율",
+    "Sandbox_FuelExplosions_FuelRadiusMultiplier_tooltip": "반경은 리터의 제곱근입니다(40 L 차는 6칸). 최대 15칸.",
+    "Sandbox_FuelExplosions_PumpLitres": "주유기 폭발에 쓰는 연료(리터)",
+    "Sandbox_FuelExplosions_PumpLitres_tooltip": "주유기는 한 번만, 최대 이만큼의 연료로 폭발합니다. 나머지는 땅속 탱크에 남아 주유기를 수리하면 다시 뽑을 수 있습니다."
+}

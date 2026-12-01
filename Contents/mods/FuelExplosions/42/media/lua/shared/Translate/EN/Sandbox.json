@@ -1,0 +1,7 @@
+{
+    "Sandbox_FuelExplosions": "Fuel Explosions",
+    "Sandbox_FuelExplosions_FuelRadiusMultiplier": "Fuel explosion radius multiplier",
+    "Sandbox_FuelExplosions_FuelRadiusMultiplier_tooltip": "Radius is the square root of the litres (40 L car: 6 tiles), at most 15 tiles.",
+    "Sandbox_FuelExplosions_PumpLitres": "Gas pump explosion litres",
+    "Sandbox_FuelExplosions_PumpLitres_tooltip": "A gas pump explodes once using up to this much fuel. The rest stays in the underground tank and can be pumped again after the pump is repaired."
+}

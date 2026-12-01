@@ -1,0 +1,13 @@
+{
+    "IGUI_Explosives_InstallBomb": "차량에 폭탄 설치",
+    "IGUI_Explosives_RemoveBomb": "차량에서 폭탄 빼기 (%1)",
+    "IGUI_Explosives_ArmBomb": "차량 폭탄 작동 (%1)",
+    "IGUI_Explosives_BombArmed": "차량 폭탄 작동 중 (%1)",
+    "IGUI_Explosives_BombTip_remote": "%1: 연결된 리모컨으로 터뜨립니다. 차의 연료도 함께 폭발합니다.",
+    "IGUI_Explosives_BombTip_timer": "%1: 작동시키면 타이머가 끝날 때 터집니다. 차의 연료도 함께 폭발합니다.",
+    "IGUI_Explosives_BombTip_sensor": "%1: 작동시키고 5초 안에 벗어나세요. 그 뒤로 범위 안에 누구든(좀비든 생존자든, 본인도) 들어오면 차의 연료와 함께 터집니다.",
+    "IGUI_Explosives_RepairPump": "주유기 수리",
+    "IGUI_Explosives_PumpBroken": "폭발로 망가졌습니다. 땅속 탱크에 남은 연료: %1",
+    "IGUI_Explosives_RepairNeeds": "필요: 렌치, 전자 부품 고철 %1개, 판금 %2개, 전기 %3레벨.",
+    "IGUI_Explosives_RepairMissing": "도구, 부품 또는 기술이 부족합니다."
+}

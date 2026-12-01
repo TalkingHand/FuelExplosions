@@ -1,0 +1,50 @@
+# checked: 42.22.2
+# Fuel Explosions: fuel explodes in fire, car bombs, gas pump wreck and repair. Its blasts go through IsoTrap.triggerExplosion, so Explosive Wall Damage (separate mod) sees them too
+java-call	IsoTrap.new(attacker, HandWeapon, IsoCell, IsoGridSquare) / IsoTrap.new(HandWeapon, IsoCell, IsoGridSquare)	our blast, never placed
+java-call	IsoTrap:triggerExplosion() / getExplosionPower() / getExplosionRange()
+java-call	HandWeapon:setExplosionPower/setExplosionRange/setFireRange/setFireStartingChance/setNoiseRange/setExplosionSound	trap copies stats from the weapon
+data	Base.PipeBomb	item used as the weapon of our blast
+event	Events.OnNewFire	Fuel.lua: scan 4 cells around the new fire for fuel objects (fire:getSquare())
+event	Events.OnTick	Fuel.lua: timers every 10 ticks, only while the watch list is not empty
+java-call	IsoFireManager.StartFire(cell, sq, true, energy)	fires after a fuel explosion
+java-call	IsoGridSquare:haveFire / getVehicleContainer
+java-call	BaseVehicle:isIntersectingSquare(x,y,z) / getPartById("GasTank") / getScriptName / setScriptName / setSkinIndex / transmitSkinIndex / scriptReloaded	burnt model swap in place (single player). Dedicated server: permanentlyRemove + addVehicleDebug(burnt, getDir, 0, sq) + setAngles(getAngleX/Y/Z), since scriptReloaded calls Bullet.removeVehicle, missing on the server (UnsatisfiedLinkError)
+java-call	VehiclePart:getContainerContentAmount / setContainerContentAmount	tank litres
+java-call	ScriptManager:getAllVehicleScripts / getVehicle, VehicleScript:getFullName / getExtents():z()	burnt model by name or nearest body length
+java-call	IsoGenerator:getFuel / setFuel / setActivated
+java-call	IsoObject:getPipedFuelAmount / setPipedFuelAmount	pump units (1 unit = 1 L to a can)
+java-call	GameTime:getWorldAgeHours	timer clock (game minutes)
+data	sprite property fuelAmount	marks gas pump tiles (location_shop_gas2go_01_12..15, fossoil_01_12..15), value 20000
+data	vehicle scripts *Burnt*	20 burnt models (scripts/generated/vehicles/burntAndSmashedVehicles/burntvehicles.txt)
+sandbox	FuelStationGasMin / FuelStationGasMax	vanilla; we roll a never-powered pump's amount like IsoObject.getPipedFuelAmount
+assume	pump ModData fuelAmount	vanilla stores the rolled amount there (IsoObject.getPipedFuelAmount, decompiled 42.22.2); missing = never powered
+assume	fire has no effect on vehicles	IsoGridSquare.BurnTick burns corpses only (decompiled 42.22.2); our timer is the only vehicle fire effect
+lua-wrap	ISVehicleMenu.FillMenuOutsideVehicle	client/Vehicles/ISUI/ISVehicleMenu.lua:596. Wrapped at file load (client), true original kept in Explosives.Menu.origFillOutside and always called first; adds install/remove/arm options
+event	Events.OnFillWorldObjectContextMenu	broken pump: repair option
+event	Events.OnClientCommand	module 'object' command 'triggerRemote' args {id, range} (ISInventoryPaneContextMenu.OnTriggerRemoteController); reaches it in single player too
+event	Events.OnSpawnVehicleEnd	re-register vehicles that carry a bomb when they load (BaseVehicle.createPhysics)
+event	Events.OnGridBurnt	put the broken-pump tint back
+lua-call	ISBaseTimedAction, ISTimedActionQueue, ISPathFindAction:pathToVehicleArea(player, vehicle, "GasTank"), luautils.walkAdj, ISContextMenu, ISToolTip
+java-call	IsoObject:setCustomColor(ColorInfo) / invalidateRenderChunkLevel(256) / hasModData	broken pump tint; 256 = FBORenderChunk.DIRTY_OBJECT_MODIFY in 42.22.2. MP: server sendServerCommand("Explosives","pumpLook") + client LoadGridsquare re-tint, because transmitCustomColorToClients is broken in 42.22.2 (CustomColorPacket writes z as int, reads byte)
+java-call	HandWeapon:canBePlaced / getExplosionPower / getExplosionRange / getFireRange / getFireStartingChance / getNoiseRange / getExplosionSound / getRemoteControlID / getSensorRange / getExplosionTimer / setRemoteControlID / setExplosionTimer	car bomb numbers
+java-call	IsoBarbecue:hasPropaneTank / getFuelAmount / setFuelAmount / removePropaneTank
+java-call	FluidContainer:getSpecificFluidAmount(Fluid.Petrol) / adjustSpecificFluidAmount, InventoryItem:getFluidContainer / getFluidContainerFromSelfOrWorldItem
+java-call	getTimestampMs	car bomb timer (real seconds, like the vanilla trap's ExplosionTimer)
+data	Base.PipeBombRemote / PipeBombTriggered / PipeBombSensorV1..V3 (CanBePlaced)	vanilla bombs a car takes; Base.PipeBomb is throw-only
+data	Base.Wrench, Base.ElectronicsScrap, Base.SheetMetal	pump repair
+data	appliances_cooking_01_37	propane barbecue sprite (tests)
+assume	IsoBarbecue full propane = 1200 minutes	IsoBarbecue fuelAmountMinutes (decompiled 42.22.2)
+assume	getCell():getVehicles() is a java HashSet	Lua cannot index it (get(i) is nil), so bombed vehicles are tracked in our own table
+sandbox	FuelExplosions.FuelRadiusMultiplier / PumpLitres	our own 2 options (FuelExplosions media/sandbox-options.txt); ExplosiveWallDamage has none
+assume	vanilla sensor trap	IsoTrap.updateVictimsInSensorRange: any non-invisible character on the same floor within SensorRange with lineClear not Blocked/ClearThroughClosedDoor; waits ExplosionTimer (5 s for V1-V3) first. Our car sensor copies it, range + half the vehicle length
+java-call	Fluid:getFluidTypeString / isCategory(FluidCategory.Fuel), FluidContainer:createFluidSample / isEmpty / getAmount, FluidSample:size / getFluid	generic fuel fluids
+java-call	BaseVehicle:getPartCount / getPartByIndex, VehiclePart:getContainerContentType / getContainerCapacity	every vehicle part holding fuel (tanker mods)
+assume	fuel words	a fluid name or vehicle contentType holding petrol/gasoline/diesel/propane/butane/kerosene/ethanol/naphtha/fuel burns like petrol (Roadworthy RDO_Diesel has no Fuel category; Filibuster Rhymes tankers use "Gasoline Storage"/"Propane Storage")
+java-call	IsoObject:getContainerCount / getContainerByIndex, VehiclePart:getItemContainer, ItemContainer:getItems, InventoryContainer:getInventory	fuel stored in containers, bags, vehicle cargo
+java-call	InventoryItem:getCurrentUsesFloat / setCurrentUsesFloat	drainable fuel (Base.PropaneTank); 1.0 = full (measured 11-30)
+data	industry_03_105..115 (CustomItem = Base.PropaneTank)	propane tank furniture
+java-call	HandWeapon:getSmokeRange, IsoTrap:getHandWeapon	bombs in a fire counted as petrol litres (explosion/fire radius squared)
+assume	vanilla fire never sets bombs off	IsoGridSquare.BurnWalls skips IsoTrap and counts only petrol/alcohol/bleach containers and fuelled generators (decompiled 42.22.2)
+java-call	IsoGameCharacter:isOnFire / getInventory / getCurrentSquare	fuel carried by burning characters
+java-call	VehicleScript:getExtents():x()/z()	car half length when the server has no body shape yet (isIntersectingSquare finds nothing)
+event	LoadGridsquare (client)	re-tint broken pumps when their square loads

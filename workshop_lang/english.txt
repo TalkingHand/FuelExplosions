@@ -1,0 +1,54 @@
+In vanilla Build 42 a car, a gas pump or a jerry can just burns when fire reaches it. With Fuel Explosions, fuel in a fire explodes, and the more fuel there is, the bigger the blast. Gas stations become traps, and a car becomes a bomb.
+
+[b]A fire that reaches fuel sets it off 2 to 6 game minutes later. Get clear.[/b]
+
+[h2]What explodes[/h2]
+[list]
+[*][b]Vehicles:[/b] fuel in the tank and in other fuel parts (tanker and propane trucks from other mods too). The car is left as a burnt wreck and its cargo falls to the ground.
+[*][b]Gas pumps:[/b] explode once, then stay wrecked (dark) and give no fuel until repaired.
+[*][b]Fuel items:[/b] jerry cans, propane tanks and other fuel on the ground, in containers, in bags and in vehicle cargo. Propane tank furniture too.
+[*][b]Burning characters:[/b] fuel a zombie or survivor carries goes off with them.
+[*][b]Bombs in a fire:[/b] vanilla never sets them off. Here each bomb counts as petrol (its blast radius squared, a pipe bomb = 49 L), and all bombs in one place make one explosion.
+[/list]
+Petrol, diesel and fuels from other mods all count (fuel fluids, the Fuel category, or fuel words in the name).
+
+[h2]How big[/h2]
+[list]
+[*]Radius = square root of the litres: a 40 L car reaches 6 tiles, the largest single blast is 15 tiles (225 L).
+[*]More than 225 L explodes again 1.5 seconds later with the rest, up to 5 blasts. A gas pump explodes only once.
+[*]It uses the vanilla explosion and sets fires around it.
+[/list]
+
+[h2]Car bombs[/h2]
+Right-click a vehicle from outside: [b]Install bomb in vehicle[/b] with any vanilla pipe bomb, [b]Arm vehicle bomb[/b], [b]Remove bomb from vehicle[/b]. The car's fuel explodes with the bomb.
+[list]
+[*][b]Remote:[/b] goes off with its linked vanilla remote controller.
+[*][b]Timer:[/b] goes off when its timer runs out after arming.
+[*][b]Sensor:[/b] like vanilla, it waits 5 seconds after arming, then anyone visible in range sets it off, zombie or survivor, you too. The range grows by half the car's length.
+[/list]
+
+[h2]Repairing a gas pump[/h2]
+Right-click the wrecked pump: [b]Repair gas pump[/b]. Needs a wrench, 2 electronics scrap, 1 sheet metal and Electrical 2. The fuel left in the underground tank comes back.
+
+[h2]Sandbox options[/h2]
+[table]
+[tr][th]Option[/th][th]Default[/th][th]Description[/th][/tr]
+[tr][td]Fuel explosion radius multiplier[/td][td]1.0[/td][td]Scales every fuel explosion radius (still at most 15 tiles).[/td][/tr]
+[tr][td]Gas pump explosion litres[/td][td]225[/td][td]A pump explodes once with up to this much fuel. The rest stays in the tank.[/td][/tr]
+[/table]
+
+[h2]Works well with[/h2]
+[list]
+[*][b]Explosive Wall Damage:[/b] fuel blasts break walls, doors and windows too.
+[/list]
+
+[h2]Compatibility[/h2]
+[list]
+[*]Lua only, no vanilla files replaced. Other mods can register their own fuels (Explosives.Fuel.registerFluid / registerItem / registerVehicleContent).
+[*]Multiplayer: the server runs fires and explosions; clients see burnt cars, dropped cargo and wrecked pumps. Install it on the server; clients get it from the server's mod list. Tested in single player and on a local dedicated server.
+[*]Safe to add to an existing save. Removing it leaves wrecked pumps empty.
+[/list]
+
+Source: https://github.com/TalkingHand/FuelExplosions
+
+[url=https://ko-fi.com/talkinghands2285][img]https://raw.githubusercontent.com/TalkingHand/FuelExplosions/main/art/kofi_button.png[/img][/url]

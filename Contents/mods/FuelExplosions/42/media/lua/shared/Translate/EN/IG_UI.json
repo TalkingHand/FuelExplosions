@@ -1,0 +1,13 @@
+{
+    "IGUI_Explosives_InstallBomb": "Install bomb in vehicle",
+    "IGUI_Explosives_RemoveBomb": "Remove bomb from vehicle (%1)",
+    "IGUI_Explosives_ArmBomb": "Arm vehicle bomb (%1)",
+    "IGUI_Explosives_BombArmed": "Vehicle bomb armed (%1)",
+    "IGUI_Explosives_BombTip_remote": "%1: goes off with the linked remote controller, with the vehicle's fuel.",
+    "IGUI_Explosives_BombTip_timer": "%1: arm it, then it goes off when its timer runs out, with the vehicle's fuel.",
+    "IGUI_Explosives_BombTip_sensor": "%1: arm it and get clear within 5 seconds. Then anyone in range (zombie or survivor, you too) sets it off, with the vehicle's fuel.",
+    "IGUI_Explosives_RepairPump": "Repair gas pump",
+    "IGUI_Explosives_PumpBroken": "Wrecked by an explosion. Fuel left in the underground tank: %1",
+    "IGUI_Explosives_RepairNeeds": "Needs a wrench, %1 electronics scrap, %2 sheet metal, Electrical %3.",
+    "IGUI_Explosives_RepairMissing": "Missing tools, parts or skill."
+}
